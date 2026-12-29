@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SPEC y Análisis Funcional de la Conducta | Lic. Jésica Favara</title>
+<meta name="description" content="Herramienta interactiva sin servidor que integra el registro encadenado SPEC (Situación, Pensamiento, Emoción, Conducta), el Análisis Funcional de la Conducta (AFC) y la reestructuración cognitiva.">
+<meta name="author" content="Jésica Verónica Favara">
+<meta name="robots" content="index,follow,max-snippet:-1">
+<meta name="theme-color" content="#fbf7f1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf7f1;
+  --surface:#ffffff;
+  --ink:#1d1a17;
+  --muted:#5f534a;
+  --brand:#a9603f;
+  --accent:#c08463;
+  --soft:#f6ede2;
+  --line:#e8d9c8;
+  --onbrand:#fbf6ef;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1713;--surface:#261f19;--ink:#f0e6d9;--muted:#b8a898;
+    --brand:#e0a07c;--accent:#d58f68;--soft:#241d17;--line:#3b3027;--onbrand:#1c1713;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1c1713;--surface:#261f19;--ink:#f0e6d9;--muted:#b8a898;
+  --brand:#e0a07c;--accent:#d58f68;--soft:#241d17;--line:#3b3027;--onbrand:#1c1713;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.68 "Atkinson Hyperlegible",Verdana,system-ui,sans-serif}
+h1,h2,h3,h4{font-family:"Atkinson Hyperlegible",Verdana,system-ui,sans-serif;font-weight:700;line-height:1.25;margin:0 0 .5em;color:var(--ink)}
+h2{font-size:clamp(1.35rem,2.8vw,1.85rem)}
+h3{font-size:1.15rem}
+p{margin:0 0 .9em;max-width:74ch}
+a{color:var(--brand)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;flex-wrap:wrap}
+.brand-title{font-size:1.12rem;font-weight:700;color:var(--ink)}
+.brand-sub{font-size:.84rem;color:var(--muted)}
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top-link{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:.88rem;text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.top-link:hover{border-color:var(--accent)}
+
+.tab-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px 0 12px}
+@media (max-width:740px){.tab-nav{grid-template-columns:1fr}}
+.tab-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font:600 .9rem/1.2 "Atkinson Hyperlegible",sans-serif;cursor:pointer;transition:all .18s ease;text-align:center;min-height:44px}
+.tab-btn:hover{border-color:var(--accent);color:var(--brand)}
+.tab-btn[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+.tab-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+main{padding:24px 0 56px}
+.panel{display:none}
+.panel.active{display:block}
+
+.privacy-banner{background:var(--surface);border-left:4px solid var(--brand);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:15px 20px;border-radius:0 12px 12px 0;margin-bottom:20px;display:flex;gap:14px;align-items:flex-start}
+.privacy-banner svg{width:24px;height:24px;stroke:var(--brand);fill:none;stroke-width:2;flex:none;margin-top:2px}
+.privacy-banner p{margin:0;font-size:.95rem;max-width:none}
+
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;margin-bottom:18px}
+.box-soft{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.meta-note{font-size:.88rem;color:var(--muted)}
+.req-badge{color:var(--brand);font-weight:700}
+
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid-6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:780px){.grid-2,.grid-3,.grid-6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.grid-2,.grid-3,.grid-6{grid-template-columns:1fr}}
+
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field label{font-weight:700;font-size:.93rem}
+.input,.textarea,.select{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:400 .96rem/1.5 "Atkinson Hyperlegible",sans-serif}
+.textarea{min-height:82px;resize:vertical}
+.input.error,.textarea.error{border-color:#b83b2a;box-shadow:0 0 0 2px rgba(184,59,42,.15)}
+.error-msg{color:#b83b2a;font-size:.84rem;font-weight:700;display:none}
+.error-msg.visible{display:block}
+
+.chip-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 .9rem/1.25 "Atkinson Hyperlegible",sans-serif;cursor:pointer;transition:all .15s ease;min-height:44px;text-align:center}
+.chip-btn:hover{border-color:var(--accent)}
+.chip-btn.active{background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+
+.sub-panel{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
+.sub-panel-title{font-size:.86rem;font-weight:700;color:var(--muted);margin-bottom:8px}
+
+.slider-wrap{display:flex;align-items:center;gap:14px}
+.slider-wrap input[type="range"]{flex:1;accent-color:var(--brand);cursor:pointer}
+.intensity-pill{min-width:64px;text-align:center;padding:6px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-weight:700;color:var(--brand)}
+
+.scene-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px}
+.scene-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.scene-pill{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:var(--soft);color:var(--brand);font-weight:700;font-size:.86rem}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--brand);color:var(--onbrand);padding:11px 20px;border-radius:999px;text-decoration:none;font:700 .93rem/1.2 "Atkinson Hyperlegible",sans-serif;border:2px solid var(--brand);cursor:pointer;transition:filter .15s ease;min-height:44px}
+.btn:hover{filter:brightness(1.07)}
+.btn.alt{background:transparent;color:var(--brand)}
+.btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.small{padding:7px 14px;font-size:.85rem;min-height:36px}
+.actions-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+
+.step-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:18px}
+.step-chip{padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:.86rem;font-weight:700;cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step-chip.active{background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+
+.summary-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+table.summary-table{width:100%;border-collapse:collapse;font-size:.9rem}
+table.summary-table th,table.summary-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.summary-table th{background:var(--soft);color:var(--ink);font-weight:700}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:.9rem;font-weight:700;opacity:0;pointer-events:none;transition:all .22s ease;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.refs-small{font-size:.78rem;line-height:1.5;color:var(--muted)}
+.refs-small h3{font-size:.84rem;color:var(--muted);margin-bottom:6px}
+.refs-small ul{margin:0;padding-left:18px}
+.refs-small li{margin-bottom:4px}
+
+footer{padding:30px 0 42px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
+footer p{max-width:none;margin-bottom:.4em}
+
+@media print{
+  header,.tab-nav,.actions-row,.toast,.top-actions,.privacy-banner,.no-print{display:none!important}
+  body{background:#fff;color:#1d1a17;font-size:11.5pt}
+  .panel{display:none!important}
+  #panel-summary.active{display:block!important}
+  .box,.scene-card{border:1px solid #d5c7b8;box-shadow:none;break-inside:avoid}
+  .wrap{max-width:100%;padding:0}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="brand-title">SPEC y Análisis Funcional de la Conducta</div>
+        <div class="brand-sub">Registro encadenado, contingencias y reestructuración cognitiva</div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="top-link" id="themeToggleBtn" aria-label="Cambiar tema claro u oscuro">Tema: Auto</button>
+        <a href="https://jesicafavara.com.ar/" class="top-link">← Ir a la web principal</a>
+      </div>
+    </div>
+
+    <div class="tab-nav" role="tablist" aria-label="Secciones de la herramienta">
+      <button type="button" role="tab" class="tab-btn" id="tab-spec" aria-selected="true" aria-controls="panel-spec">
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        1. Registro SPEC
+      </button>
+      <button type="button" role="tab" class="tab-btn" id="tab-afc" aria-selected="false" aria-controls="panel-afc">
+        <svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        2. Análisis Funcional
+      </button>
+      <button type="button" role="tab" class="tab-btn" id="tab-summary" aria-selected="false" aria-controls="panel-summary">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        3. Reestructuración y Envío
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="privacy-banner" role="status">
+      <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <p><strong>Privacidad local:</strong> todo lo que escribís queda únicamente en tu navegador. No se envía a ningún servidor. Al finalizar podés descargar o imprimir en PDF, copiar para WhatsApp, enviar por correo o limpiar.</p>
+    </div>
+
+    <!-- PANEL 1: SPEC -->
+    <section id="panel-spec" class="panel active" role="tabpanel" aria-labelledby="tab-spec">
+      <div class="box">
+        <h2>Marco teórico breve</h2>
+        <p>El modelo <strong>SPEC</strong> (Situación, Pensamiento, Emoción, Conducta) permite ordenar un episodio cotidiano de forma clara y concreta. En terapia cognitivo-conductual, el <strong>pensamiento automático.</strong> se denomina así cuando aparece contrastado frente a una alternativa racional que cuestiona su rigidez inicial; antes de ese trabajo, conviene registrarlo de forma textual. Luego, el <strong>Análisis Funcional de la Conducta (AFC)</strong> ayuda a identificar qué ocurrió antes, qué se hizo y qué consecuencias inmediatas o a mediano plazo mantuvieron el ciclo.</p>
+      </div>
+
+      <div class="box">
+        <h3>Datos del registro</h3>
+        <div class="grid-3">
+          <div class="field">
+            <label for="personName">Nombre o iniciales <span class="req-badge">*</span></label>
+            <input type="text" id="personName" class="input" placeholder="Ej: Lucía M. o L.M." required>
+            <span class="error-msg" id="nameError">Completá tu nombre o iniciales para continuar.</span>
+          </div>
+          <div class="field">
+            <label for="episodeDate">Día <span class="req-badge">*</span></label>
+            <input type="date" id="episodeDate" class="input">
+          </div>
+          <div class="field">
+            <label for="episodeTime">Hora (opcional)</label>
+            <input type="time" id="episodeTime" class="input">
+          </div>
+        </div>
+      </div>
+
+      <div id="scenesContainer"></div>
+
+      <div class="box-soft no-print">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <strong>Registro encadenado</strong>
+            <div class="meta-note">Podés encadenar escenas si el episodio continuó (recomendado hasta 4–5 escenas) o pasar directo al Análisis Funcional.</div>
+          </div>
+          <div class="actions-row" style="margin-top:0;">
+            <button type="button" class="btn secondary" id="addSceneBtn">+ Agregar escena</button>
+            <button type="button" class="btn" id="goToAfcBtn">Ir a Análisis Funcional →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: AFC -->
+    <section id="panel-afc" class="panel" role="tabpanel" aria-labelledby="tab-afc">
+      <div class="box">
+        <h2>Análisis Funcional de la Conducta (AFC)</h2>
+        <p>Esta sección toma tus escenas registradas y te propone preguntas simples para explorar qué activó el episodio y qué mantuvo la conducta, sin necesidad de tecnicismos.</p>
+        <div class="step-strip" id="afcSceneTabs"></div>
+        <div id="afcContent"></div>
+        <div class="actions-row">
+          <button type="button" class="btn secondary" id="backToSpecBtn">← Volver a SPEC</button>
+          <button type="button" class="btn" id="goToSummaryBtn">Ir a Reestructuración y Envío →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: REESTRUCTURACIÓN Y ENVÍO -->
+    <section id="panel-summary" class="panel" role="tabpanel" aria-labelledby="tab-summary">
+      <div class="box">
+        <h2>Reestructuración cognitiva (todas las escenas)</h2>
+        <p>Al incorporar el cuestionamiento y el pensamiento racional alternativo, el registro de cada escena pasa de <strong>Pensamiento</strong> a <strong>Pensamiento automático</strong>.</p>
+        <div id="restructuringContainer"></div>
+      </div>
+
+      <div class="box">
+        <h2>Resumen consolidado</h2>
+        <div class="summary-table-wrap">
+          <table class="summary-table" id="summaryTable">
+            <thead>
+              <tr>
+                <th>Escena</th>
+                <th>Situación</th>
+                <th>Pensamiento automático</th>
+                <th>Emoción / Intensidad</th>
+                <th>Cuerpo</th>
+                <th>Conducta</th>
+                <th>Alternativa y conclusión</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" class="btn" id="printPdfBtn">Descargar / Imprimir PDF</button>
+          <button type="button" class="btn secondary" id="copyWhatsappBtn">Copiar para WhatsApp</button>
+          <button type="button" class="btn alt" id="sendMailBtn">Enviar por mail</button>
+          <button type="button" class="btn secondary" id="clearAllBtn">Limpiar todo</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="box refs-small">
+      <h3>Referencias bibliográficas</h3>
+      <ul>
+        <li>Beck, J. S. (2021). <em>Cognitive behavior therapy: Basics and beyond</em> (3rd ed.). Guilford Press.</li>
+        <li>Ekman, P. (1992). An argument for basic emotions. <em>Cognition and Emotion</em>, 6(3–4), 169–200.</li>
+        <li>Hayes, S. C., Strosahl, K. D., &amp; Wilson, K. G. (2012). <em>Acceptance and commitment therapy: The process and practice of mindful change</em> (2nd ed.). Guilford Press.</li>
+        <li>Ramnero, J., &amp; Törneke, N. (2008). <em>The ABCs of human behavior: Behavioral principles for the practicing clinician</em>. Context Press / New Harbinger.</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Lic. Jésica Verónica Favara</strong> · Psicóloga · MN 58.746 · Buenos Aires, Argentina.</p>
+    <p>Herramienta de autoobservación y psicoeducación. No reemplaza el diagnóstico ni el tratamiento psicológico individualizado.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const EMOTIONS = [
+  { id: 'alegria', label: 'Alegría', sub: ['Entusiasmo', 'Alivio', 'Gratitud', 'Orgullo'] },
+  { id: 'tristeza', label: 'Tristeza', sub: ['Melancolía', 'Soledad', 'Decepción', 'Desánimo'] },
+  { id: 'enojo', label: 'Enojo', sub: ['Frustración', 'Irritación', 'Bronca', 'Indignación'] },
+  { id: 'miedo', label: 'Miedo', sub: ['Ansiedad', 'Alerta', 'Inseguridad', 'Temor'] },
+  { id: 'asco', label: 'Asco', sub: ['Rechazo', 'Repulsión', 'Saturación', 'Aversión'] },
+  { id: 'otra', label: 'Otra', sub: [] }
+];
+
+const BODY_ZONES = [
+  'Cabeza / mandíbula',
+  'Garganta',
+  'Pecho',
+  'Estómago',
+  'Hombros / brazos',
+  'Manos / piernas',
+  'Todo el cuerpo',
+  'Otra'
+];
+
+const PHYSIOLOGICAL_TAGS = [
+  'Opresión', 'Nudo', 'Calor', 'Palpitaciones', 'Temblor', 'Vacío', 'Tensión', 'Fatiga', 'Otra'
+];
+
+const MAX_SCENES = 6;
+
+const state = {
+  personName: '',
+  episodeDate: new Date().toISOString().slice(0, 10),
+  episodeTime: '',
+  activeAfcIndex: 0,
+  scenes: [createScene(1)]
+};
+
+function createScene(num) {
+  return {
+    id: Date.now() + Math.random(),
+    number: num,
+    situation: '',
+    thought: '',
+    emotion: 'miedo',
+    emotionSub: '',
+    emotionOther: '',
+    intensity: 50,
+    anchor100: '',
+    bodyZone: 'Pecho',
+    bodyZoneOther: '',
+    physTags: [],
+    physOther: '',
+    behavior: '',
+    continued: '',
+    afc: {
+      antecedentsQ: '',
+      triggersQ: '',
+      shortTermConsequencesQ: '',
+      longTermConsequencesQ: '',
+      maintenanceQ: ''
+    },
+    restructuring: {
+      questioning: '',
+      rationalThought: '',
+      conclusion: ''
+    }
+  };
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.setAttribute('aria-selected', b.getAttribute('aria-controls') === tabId ? 'true' : 'false');
+  });
+  document.querySelectorAll('.panel').forEach(p => {
+    p.classList.toggle('active', p.id === tabId);
+  });
+  if (tabId === 'panel-afc') renderAfc();
+  if (tabId === 'panel-summary') {
+    renderRestructuring();
+    renderSummaryTable();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.getAttribute('aria-controls') !== 'panel-spec' && !validateName()) {
+      showToast('Completá tu nombre o iniciales antes de avanzar.');
+      return;
+    }
+    switchTab(btn.getAttribute('aria-controls'));
+  });
+});
+
+function validateName() {
+  const input = document.getElementById('personName');
+  const err = document.getElementById('nameError');
+  const ok = input.value.trim().length > 0;
+  input.classList.toggle('error', !ok);
+  err.classList.toggle('visible', !ok);
+  return ok;
+}
+
+// Theme toggle
+const themeBtn = document.getElementById('themeToggleBtn');
+let themeMode = 'auto';
+themeBtn.addEventListener('click', () => {
+  const root = document.documentElement;
+  if (themeMode === 'auto') {
+    themeMode = 'dark';
+    root.setAttribute('data-theme', 'dark');
+    themeBtn.textContent = 'Tema: Oscuro';
+  } else if (themeMode === 'dark') {
+    themeMode = 'light';
+    root.setAttribute('data-theme', 'light');
+    themeBtn.textContent = 'Tema: Claro';
+  } else {
+    themeMode = 'auto';
+    root.removeAttribute('data-theme');
+    themeBtn.textContent = 'Tema: Auto';
+  }
+});
+
+// Meta bindings
+const nameInput = document.getElementById('personName');
+const dateInput = document.getElementById('episodeDate');
+const timeInput = document.getElementById('episodeTime');
+dateInput.value = state.episodeDate;
+
+nameInput.addEventListener('input', () => {
+  state.personName = nameInput.value;
+  validateName();
+});
+dateInput.addEventListener('change', () => { state.episodeDate = dateInput.value; });
+timeInput.addEventListener('change', () => { state.episodeTime = timeInput.value; });
+
+function renderScenes() {
+  const container = document.getElementById('scenesContainer');
+  container.innerHTML = state.scenes.map((scene, idx) => {
+    const emoObj = EMOTIONS.find(e => e.id === scene.emotion) || EMOTIONS[3];
+    const subButtons = emoObj.sub.length
+      ? `<div class="sub-panel">
+           <div class="sub-panel-title">Matiz de ${escapeHtml(emoObj.label)} (opcional)</div>
+           <div class="grid-2" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+             ${emoObj.sub.map(s => `
+               <button type="button" class="chip-btn ${scene.emotionSub === s ? 'active' : ''}" data-action="sub-emo" data-idx="${idx}" data-val="${escapeHtml(s)}">${escapeHtml(s)}</button>
+             `).join('')}
+             <button type="button" class="chip-btn ${scene.emotionSub === 'Otra' ? 'active' : ''}" data-action="sub-emo" data-idx="${idx}" data-val="Otra">Otra</button>
+           </div>
+         </div>`
+      : '';
+
+    const showOtherEmo = scene.emotion === 'otra' || scene.emotionSub === 'Otra';
+    const otherEmoInput = showOtherEmo
+      ? `<div class="field" style="margin-top:10px;">
+           <label for="emoOther-${idx}">Especificá la emoción</label>
+           <input type="text" id="emoOther-${idx}" class="input" data-bind="emotionOther" data-idx="${idx}" value="${escapeHtml(scene.emotionOther)}" placeholder="Ej: vergüenza, impotencia, alivio...">
+         </div>`
+      : '';
+
+    const showOtherZone = scene.bodyZone === 'Otra';
+    const otherZoneInput = showOtherZone
+      ? `<div class="field" style="margin-top:8px;">
+           <input type="text" class="input" data-bind="bodyZoneOther" data-idx="${idx}" value="${escapeHtml(scene.bodyZoneOther)}" placeholder="Especificá en qué parte del cuerpo...">
+         </div>`
+      : '';
+
+    const showOtherPhys = scene.physTags.includes('Otra');
+    const otherPhysInput = showOtherPhys
+      ? `<div class="field" style="margin-top:8px;">
+           <input type="text" class="input" data-bind="physOther" data-idx="${idx}" value="${escapeHtml(scene.physOther)}" placeholder="Especificá otra señal física...">
+         </div>`
+      : '';
+
+    return `
+      <article class="scene-card" data-scene-idx="${idx}">
+        <div class="scene-head">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="scene-pill">Escena ${idx + 1}</span>
+            <h3 style="margin:0;">Registro de escena</h3>
+          </div>
+          ${state.scenes.length > 1 ? `<button type="button" class="btn secondary small" data-action="remove-scene" data-idx="${idx}">Eliminar escena</button>` : ''}
+        </div>
+
+        <div class="field">
+          <label for="sit-${idx}">¿Qué pasó? (describí el hecho concreto)</label>
+          <textarea id="sit-${idx}" class="textarea" data-bind="situation" data-idx="${idx}" placeholder="Ejemplo: Me dejaron un mensaje en visto durante tres horas después de plantear un límite.">${escapeHtml(scene.situation)}</textarea>
+        </div>
+
+        <div class="field">
+          <label for="thought-${idx}">Pensamiento de forma textual</label>
+          <textarea id="thought-${idx}" class="textarea" data-bind="thought" data-idx="${idx}" placeholder="Ejemplo: 'Si no respondo al instante o si digo que no, se van a enojar o me van a dejar de lado.'">${escapeHtml(scene.thought)}</textarea>
+        </div>
+
+        <div class="field">
+          <label>Emoción</label>
+          <div class="grid-6">
+            ${EMOTIONS.map(e => `
+              <button type="button" class="chip-btn ${scene.emotion === e.id ? 'active' : ''}" data-action="emo" data-idx="${idx}" data-val="${e.id}">${e.label}</button>
+            `).join('')}
+          </div>
+          ${subButtons}
+          ${otherEmoInput}
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="int-${idx}">Intensidad (0 = ausencia, 100 = máximo)</label>
+            <div class="slider-wrap">
+              <input type="range" id="int-${idx}" min="0" max="100" value="${scene.intensity}" data-bind="intensity" data-idx="${idx}">
+              <span class="intensity-pill" id="intVal-${idx}">${scene.intensity}%</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="anchor-${idx}">Anclaje del 100 (opcional)</label>
+            <input type="text" id="anchor-${idx}" class="input" data-bind="anchor100" data-idx="${idx}" value="${escapeHtml(scene.anchor100)}" placeholder="¿Cuándo sentiste antes un 100 de esta emoción?">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>En el cuerpo: zona</label>
+            <div class="grid-2" style="gap:8px;">
+              ${BODY_ZONES.map(z => `
+                <button type="button" class="chip-btn ${scene.bodyZone === z ? 'active' : ''}" data-action="zone" data-idx="${idx}" data-val="${escapeHtml(z)}">${escapeHtml(z)}</button>
+              `).join('')}
+            </div>
+            ${otherZoneInput}
+          </div>
+
+          <div class="field">
+            <label>En el cuerpo: señal fisiológica</label>
+            <div class="grid-3" style="gap:8px;">
+              ${PHYSIOLOGICAL_TAGS.map(t => `
+                <button type="button" class="chip-btn ${scene.physTags.includes(t) ? 'active' : ''}" data-action="phys" data-idx="${idx}" data-val="${escapeHtml(t)}">${escapeHtml(t)}</button>
+              `).join('')}
+            </div>
+            ${otherPhysInput}
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="beh-${idx}">Conducta (¿qué hiciste?)</label>
+          <textarea id="beh-${idx}" class="textarea" data-bind="behavior" data-idx="${idx}" placeholder="Ejemplo: Revisé el teléfono cada cinco minutos y mandé un segundo mensaje disculpándome.">${escapeHtml(scene.behavior)}</textarea>
+        </div>
+
+        <div class="sub-panel">
+          <div class="sub-panel-title">¿Siguió la escena y abrió una nueva situación?</div>
+          <div class="actions-row" style="margin-top:6px;">
+            <button type="button" class="btn small ${scene.continued === 'yes' ? '' : 'secondary'}" data-action="continue-yes" data-idx="${idx}">Sí, abrir nueva escena</button>
+            <button type="button" class="btn small ${scene.continued === 'no' ? '' : 'alt'}" data-action="continue-no" data-idx="${idx}">No, finalizó acá → Ir a AFC</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+document.getElementById('scenesContainer').addEventListener('input', e => {
+  const idx = Number(e.target.dataset.idx);
+  const prop = e.target.dataset.bind;
+  if (Number.isNaN(idx) || !prop || !state.scenes[idx]) return;
+  if (prop === 'intensity') {
+    const val = Number(e.target.value);
+    state.scenes[idx].intensity = val;
+    const pill = document.getElementById(`intVal-${idx}`);
+    if (pill) pill.textContent = `${val}%`;
+  } else {
+    state.scenes[idx][prop] = e.target.value;
+  }
+});
+
+document.getElementById('scenesContainer').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const idx = Number(btn.dataset.idx);
+  const val = btn.dataset.val;
+  const scene = state.scenes[idx];
+  if (!scene) return;
+
+  if (action === 'emo') {
+    scene.emotion = val;
+    scene.emotionSub = '';
+    renderScenes();
+  } else if (action === 'sub-emo') {
+    scene.emotionSub = scene.emotionSub === val ? '' : val;
+    renderScenes();
+  } else if (action === 'zone') {
+    scene.bodyZone = val;
+    renderScenes();
+  } else if (action === 'phys') {
+    if (scene.physTags.includes(val)) {
+      scene.physTags = scene.physTags.filter(x => x !== val);
+    } else {
+      scene.physTags.push(val);
+    }
+    renderScenes();
+  } else if (action === 'remove-scene') {
+    state.scenes.splice(idx, 1);
+    renderScenes();
+  } else if (action === 'continue-yes') {
+    scene.continued = 'yes';
+    if (state.scenes.length < MAX_SCENES) {
+      state.scenes.push(createScene(state.scenes.length + 1));
+      renderScenes();
+      showToast(`Escena ${state.scenes.length} habilitada.`);
+    } else {
+      showToast(`Alcanzaste el máximo de ${MAX_SCENES} escenas.`);
+    }
+  } else if (action === 'continue-no') {
+    scene.continued = 'no';
+    if (!validateName()) {
+      showToast('Completá tu nombre o iniciales antes de ir a AFC.');
+      return;
+    }
+    state.activeAfcIndex = idx;
+    switchTab('panel-afc');
+  }
+});
+
+document.getElementById('addSceneBtn').addEventListener('click', () => {
+  if (state.scenes.length >= MAX_SCENES) {
+    showToast(`Máximo de ${MAX_SCENES} escenas por registro.`);
+    return;
+  }
+  state.scenes.push(createScene(state.scenes.length + 1));
+  renderScenes();
+});
+
+document.getElementById('goToAfcBtn').addEventListener('click', () => {
+  if (!validateName()) {
+    showToast('Completá tu nombre o iniciales antes de continuar.');
+    return;
+  }
+  switchTab('panel-afc');
+});
+
+document.getElementById('backToSpecBtn').addEventListener('click', () => switchTab('panel-spec'));
+document.getElementById('goToSummaryBtn').addEventListener('click', () => switchTab('panel-summary'));
+
+function formatEmotion(scene) {
+  const base = (EMOTIONS.find(e => e.id === scene.emotion) || {}).label || 'Emoción';
+  if (scene.emotion === 'otra' || scene.emotionSub === 'Otra') {
+    return scene.emotionOther.trim() || 'Otra';
+  }
+  return scene.emotionSub ? `${base} (${scene.emotionSub})` : base;
+}
+
+function formatBody(scene) {
+  const zone = scene.bodyZone === 'Otra' ? (scene.bodyZoneOther.trim() || 'Otra zona') : scene.bodyZone;
+  const tags = scene.physTags.map(t => t === 'Otra' ? (scene.physOther.trim() || 'otra señal') : t.toLowerCase());
+  return tags.length ? `${zone} — ${tags.join(', ')}` : zone;
+}
+
+function renderAfc() {
+  const tabsEl = document.getElementById('afcSceneTabs');
+  const contentEl = document.getElementById('afcContent');
+  const idx = Math.min(state.activeAfcIndex, state.scenes.length - 1);
+  state.activeAfcIndex = idx;
+  const scene = state.scenes[idx];
+
+  tabsEl.innerHTML = state.scenes.map((s, i) => `
+    <button type="button" class="step-chip ${i === idx ? 'active' : ''}" data-afc-idx="${i}">
+      Escena ${i + 1}: ${escapeHtml(s.situation.trim().slice(0, 26) || 'Sin título')}
+    </button>
+  `).join('');
+
+  contentEl.innerHTML = `
+    <div class="box-soft">
+      <strong>Resumen de la Escena ${idx + 1}:</strong>
+      <div class="meta-note" style="margin-top:4px;">
+        Situación: ${escapeHtml(scene.situation || '—')} · Emoción: ${escapeHtml(formatEmotion(scene))} (${scene.intensity}%) · Conducta: ${escapeHtml(scene.behavior || '—')}
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="afcAnt">1. ¿Qué venía pasando antes de este momento (contexto, cansancio, clima del día)?</label>
+      <textarea id="afcAnt" class="textarea" data-afc="antecedentsQ" placeholder="Escribí con tus palabras qué predispuso el episodio...">${escapeHtml(scene.afc.antecedentsQ)}</textarea>
+    </div>
+
+    <div class="field">
+      <label for="afcTrig">2. ¿Cuál fue el disparador puntual que encendió la reacción?</label>
+      <textarea id="afcTrig" class="textarea" data-afc="triggersQ" placeholder="Un comentario, un silencio, una notificación, un recuerdo...">${escapeHtml(scene.afc.triggersQ)}</textarea>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="afcShort">3. ¿Qué cambió o se alivió en los primeros minutos después de actuar?</label>
+        <textarea id="afcShort" class="textarea" data-afc="shortTermConsequencesQ" placeholder="Ej: bajó un poco la ansiedad, evité el conflicto...">${escapeHtml(scene.afc.shortTermConsequencesQ)}</textarea>
+      </div>
+      <div class="field">
+        <label for="afcLong">4. ¿Qué consecuencias trajo horas o días después?</label>
+        <textarea id="afcLong" class="textarea" data-afc="longTermConsequencesQ" placeholder="Ej: cansancio, culpa, tema pendiente sin resolver...">${escapeHtml(scene.afc.longTermConsequencesQ)}</textarea>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="afcMaint">5. Si este ciclo se repite, ¿qué creés que hace que siga apareciendo?</label>
+      <textarea id="afcMaint" class="textarea" data-afc="maintenanceQ" placeholder="Ej: el alivio inmediato pesa más que el costo futuro, o no tengo otra alternativa a mano.">${escapeHtml(scene.afc.maintenanceQ)}</textarea>
+    </div>
+  `;
+}
+
+document.getElementById('afcSceneTabs').addEventListener('click', e => {
+  const chip = e.target.closest('[data-afc-idx]');
+  if (!chip) return;
+  state.activeAfcIndex = Number(chip.dataset.afcIdx);
+  renderAfc();
+});
+
+document.getElementById('afcContent').addEventListener('input', e => {
+  const key = e.target.dataset.afc;
+  if (!key) return;
+  state.scenes[state.activeAfcIndex].afc[key] = e.target.value;
+});
+
+function renderRestructuring() {
+  const el = document.getElementById('restructuringContainer');
+  el.innerHTML = state.scenes.map((scene, idx) => `
+    <div class="box-soft" data-rest-idx="${idx}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span class="scene-pill">Escena ${idx + 1}</span>
+        <span class="meta-note">${escapeHtml(formatEmotion(scene))} · ${scene.intensity}%</span>
+      </div>
+      <p><strong>Pensamiento automático:</strong> ${escapeHtml(scene.thought || 'Sin registro previo')}</p>
+      <div class="field">
+        <label for="q-${idx}">Cuestionamiento (¿qué evidencia real hay a favor y en contra?)</label>
+        <textarea id="q-${idx}" class="textarea" data-rest="questioning" data-idx="${idx}" placeholder="¿Qué le dirías a alguien que querés si pasara por lo mismo?">${escapeHtml(scene.restructuring.questioning)}</textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="rat-${idx}">Pensamiento racional alternativo</label>
+          <textarea id="rat-${idx}" class="textarea" data-rest="rationalThought" data-idx="${idx}" placeholder="Una lectura más flexible y ajustada a los hechos...">${escapeHtml(scene.restructuring.rationalThought)}</textarea>
+        </div>
+        <div class="field">
+          <label for="conc-${idx}">Conclusión de la situación</label>
+          <textarea id="conc-${idx}" class="textarea" data-rest="conclusion" data-idx="${idx}" placeholder="¿Qué me llevo o qué necesitaba en este momento?">${escapeHtml(scene.restructuring.conclusion)}</textarea>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('restructuringContainer').addEventListener('input', e => {
+  const idx = Number(e.target.dataset.idx);
+  const key = e.target.dataset.rest;
+  if (Number.isNaN(idx) || !key || !state.scenes[idx]) return;
+  state.scenes[idx].restructuring[key] = e.target.value;
+  renderSummaryTable();
+});
+
+function renderSummaryTable() {
+  const tbody = document.getElementById('summaryTableBody');
+  tbody.innerHTML = state.scenes.map((scene, idx) => `
+    <tr>
+      <td><strong>Escena ${idx + 1}</strong></td>
+      <td>${escapeHtml(scene.situation || '—')}</td>
+      <td>${escapeHtml(scene.thought || '—')}</td>
+      <td>${escapeHtml(formatEmotion(scene))}<br><span class="meta-note">${scene.intensity}%</span></td>
+      <td>${escapeHtml(formatBody(scene))}</td>
+      <td>${escapeHtml(scene.behavior || '—')}</td>
+      <td>
+        <strong>Alternativa:</strong> ${escapeHtml(scene.restructuring.rationalThought || '—')}<br>
+        <strong>Conclusión:</strong> ${escapeHtml(scene.restructuring.conclusion || '—')}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function buildFormattedText() {
+  const name = (state.personName || 'Sin nombre').trim();
+  const dateStr = state.episodeDate || new Date().toISOString().slice(0, 10);
+  const timeStr = state.episodeTime ? ` · ${state.episodeTime} hs` : '';
+  const lines = [
+    `🧠 *REGISTRO SPEC + ANÁLISIS FUNCIONAL*`,
+    `👤 *Nombre:* ${name}`,
+    `📅 *Fecha:* ${dateStr}${timeStr}`,
+    `━━━━━━━━━━━━━━━━━━━━`
+  ];
+
+  state.scenes.forEach((s, i) => {
+    lines.push(
+      ``,
+      `*Escena ${i + 1}*`,
+      `• *Situación:* ${s.situation || '—'}`,
+      `• *Pensamiento automático:* ${s.thought || '—'}`,
+      `• *Emoción:* ${formatEmotion(s)} (${s.intensity}%)`,
+      `• *Cuerpo:* ${formatBody(s)}`,
+      `• *Conducta:* ${s.behavior || '—'}`,
+      `• *Cuestionamiento:* ${s.restructuring.questioning || '—'}`,
+      `• *Pensamiento racional:* ${s.restructuring.rationalThought || '—'}`,
+      `• *Conclusión:* ${s.restructuring.conclusion || '—'}`
+    );
+  });
+
+  return lines.join('\n');
+}
+
+document.getElementById('printPdfBtn').addEventListener('click', () => {
+  if (!validateName()) {
+    showToast('Completá tu nombre o iniciales antes de descargar.');
+    return;
+  }
+  const cleanName = (state.personName || 'Registro').trim().replace(/[^\w\-áéíóúÁÉÍÓÚñÑ]+/g, '_');
+  const dateStr = state.episodeDate || new Date().toISOString().slice(0, 10);
+  const prevTitle = document.title;
+  document.title = `${cleanName}_${dateStr}_SPEC_AFC`;
+  window.print();
+  setTimeout(() => { document.title = prevTitle; }, 1000);
+});
+
+document.getElementById('copyWhatsappBtn').addEventListener('click', async () => {
+  const txt = buildFormattedText();
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast('Resumen copiado para WhatsApp.');
+  } catch {
+    showToast('No se pudo copiar automáticamente.');
+  }
+});
+
+document.getElementById('sendMailBtn').addEventListener('click', () => {
+  const name = (state.personName || 'Registro').trim();
+  const dateStr = state.episodeDate || new Date().toISOString().slice(0, 10);
+  const subject = encodeURIComponent(`Registro SPEC y AFC — ${name} (${dateStr})`);
+  const body = encodeURIComponent(buildFormattedText());
+  window.location.href = `mailto:?subject=${subject}&body=${body}`;
+});
+
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  if (!confirm('¿Querés limpiar todos los datos de este registro?')) return;
+  state.personName = '';
+  state.episodeTime = '';
+  state.activeAfcIndex = 0;
+  state.scenes = [createScene(1)];
+  nameInput.value = '';
+  timeInput.value = '';
+  renderScenes();
+  renderAfc();
+  renderRestructuring();
+  renderSummaryTable();
+  switchTab('panel-spec');
+  showToast('Registro limpiado.');
+});
+
+renderScenes();
+renderAfc();
+renderRestructuring();
+renderSummaryTable();
+</script>
+</body>
+</html>
